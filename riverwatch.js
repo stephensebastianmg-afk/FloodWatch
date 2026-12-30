@@ -12,7 +12,8 @@ async function loadRiverwatch() {
   let x = null, day = null;
   for (let i = rd.length - 1; i >= 6; i--) {
     const f = fm[rd[i]], s7 = rp.slice(i - 6, i + 1);
-    if (Number.isFinite(f) && s7.every(Number.isFinite)) { x = [rp[i], sum(rp.slice(i - 2, i + 1)), sum(s7), f]; day = rd[i]; break; }
+    if (Number.isFinite(f) && s7.every(Number.isFinite)) { const v = {rain: rp[i], rain_3d: sum(rp.slice(i - 2, i + 1)), rain_7d: sum(s7), rain_prev2: sum(rp.slice(i - 2, i)), rain_prev4: sum(rp.slice(i - 6, i - 2)), flow: f};
+      x = M.features.map(n => v[n]); day = rd[i]; break; }
   }
   if (!x) throw new Error("no data");
   // standardise each input, weight it, add the intercept, squash to 0..1

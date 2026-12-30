@@ -4,7 +4,7 @@
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
-  const DEFAULTS = {wheelchair: 5, walkingCautious: 10, walking: 40};
+  const DEFAULTS = {wheelchair: 5, walkingCautious: 10, walking: 30};
   const NAMES = {wheelchair: "Wheelchair", walkingCautious: "Walking, cautious", walking: "Walking"};
   const HELP = {wheelchair: "Manual or powered chair", walkingCautious: "Elderly, or with a child", walking: "Normal walking"};
   const SUB = {
@@ -70,8 +70,8 @@
   function syncThemeButton() {
     const b = document.getElementById("fwTheme"); if (!b) return;
     const label = theme === "dark" ? "Light mode" : "Dark mode";
-    b.innerHTML = (theme === "dark" ? sun : moon) + `<span class="wide"> ${label}</span>`;
-    b.setAttribute("aria-label", label);
+    b.innerHTML = theme === "dark" ? sun : moon;
+    b.setAttribute("aria-label", label); b.title = label;
     const bar = document.querySelector('meta[name="theme-color"]') || document.head.appendChild(Object.assign(document.createElement("meta"), {name: "theme-color"}));
     bar.content = cssVar("--deep");
   }
@@ -80,7 +80,7 @@
     const link = (href, label, id) => `<a href="${href}"${active === id ? ' aria-current="page"' : ""}>${label}</a>`;
     el.innerHTML = `<header class="site"><div class="site-in">
       <a class="logo" href="index.html"><svg viewBox="0 0 26 34" aria-hidden="true"><rect x="2" y="1" width="12" height="32" fill="#fbfbf8" stroke="currentColor" stroke-width="2"/><path d="M2 5h6M2 11h6M2 17h6M2 23h6M2 29h6" stroke="currentColor" stroke-width="3"/><path d="M2 20c3-2 5 2 8 0s3-2 4-1v14H2z" fill="#52b6e6" opacity=".9"/></svg>FloodWatch</a>
-      <nav aria-label="Pages">${active === "home" ? '<a href="#how">How it works</a><a href="#limits">Limits</a>' : ""}${link("app.html", "Map", "app")}${link("riverwatch.html", "RiverWatch", "river")}${link("plan.html", "Cut-off map", "plan")}${link("lab.html", "Test lab", "lab")}</nav>
+      <nav aria-label="Pages">${active === "home" ? '<a href="#how">How it works</a><a href="#limits">Limits</a>' : ""}${link("app.html", "Route map", "app")}${link("riverwatch.html", "RiverWatch", "river")}${link("plan.html", "Who's trapped", "plan")}${link("lab.html", "Tests", "lab")}</nav>
       <div class="site-tools">
         <button type="button" class="btn small" id="fwHeights"><span class="wide">Depth limits</span><span class="narrow">Limits</span></button>
         <button type="button" class="btn small" id="fwTheme"></button></div>

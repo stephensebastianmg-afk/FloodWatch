@@ -7,18 +7,22 @@ Flood-aware routes for wheelchair users and walkers. Mark the water, find a way 
 | Page | What it does |
 |---|---|
 | Home (`index.html`) | Drag a water gauge to see who it stops |
-| Route map (`app.html`) | Mark floods and get a route and directions for each traveller |
-| Who's trapped (`plan.html`) | Dry streets with no way to a safe place, and which street matters most |
-| RiverWatch (`riverwatch.html`) | Early signal for high river flow |
+| Route map (`app.html`) | Mark floods and barriers, and get a route and directions for each traveller |
+| Who's trapped (`plan.html`) | Dry streets with no way to a safe place, and which street or path matters most |
+| RiverWatch (`riverwatch.html`) | Whether a city's river is forecast to be unusually high |
 | Tests (`lab.html`) | Routing checked on many trips with made-up floods |
 
 ## How it works
 
 - Roads come from OpenStreetMap and are split into pieces of 15 m or less, so a flood in the middle of a long road is not missed.
-- Routes use Dijkstra's algorithm and skip water beyond each traveller's limit.
-- Default depth limits: wheelchair 5 cm, cautious walking 10 cm, walking 40 cm. These are assumptions and can be changed in the app.
-- Moving water is blocked when depth times speed reaches 0.3 m²/s for walking, 0.15 for cautious walking and 0.1 for wheelchairs, or when speed reaches 2 m/s. The 0.3 value follows [Australian flood hazard guideline 7-3](https://knowledge.aidr.org.au/media/3518/adr-guideline-7-3.pdf). The two lower values are our assumptions.
-- The Jakarta river model is a logistic regression trained on rain and river data from 2000 to 2020. For other cities, RiverWatch compares the 7-day forecast with 1997 to 2020 levels.
+- Routes use Dijkstra's algorithm and skip water at or beyond each traveller's limit. Deeper water also costs more, so a route does not wade to save a few metres.
+- Default depth limits: wheelchair 5 cm, cautious walking 10 cm, walking 30 cm. These are our own assumptions and can be changed in the app.
+- Moving water: a traveller's depth limit is halved in flowing water and quartered in fast water (our assumption). Water is also blocked when depth times speed reaches 0.3 m²/s for walking, 0.15 for cautious walking or 0.1 for wheelchairs, or when speed reaches 2 m/s. The 0.3 value follows [Australian flood hazard guideline 7-3](https://knowledge.aidr.org.au/media/3518/adr-guideline-7-3.pdf).
+- Leave-by time checks each road at the minute you would reach it, assuming marked water rises steadily.
+- Barriers (steps, a broken kerb, a closed road) can be marked for wheelchairs only or for everyone. They travel with shared links.
+- In Jakarta the map asks [PetaBencana](https://docs.petabencana.id/) for flooded areas and shows them only if it answers. Its levels cover whole neighbourhoods, so the top of each depth range is used.
+- For the demo, step and surface tags are fetched from OpenStreetMap when online. In areas you search, named shops and public buildings are used as landmarks in the directions.
+- A button switches the interface between English and Indonesian. The wording lives in `i18n.js`.
 
 ## Run it
 
@@ -40,14 +44,21 @@ An internet connection is needed for map tiles, new areas, place search and rive
 |---|---|---|---|
 | Wheelchair | 93 | 86 | 7 |
 | Walking, cautious | 85 | 78 | 7 |
-| Walking | 42 | 39 | 3 |
+| Walking | 54 | 50 | 4 |
 
-On data from 2021 to 2024, the Jakarta river model warned about 48 of 75 high-flow days, with 172 false alarms.
+Run `node test.js` for the checks and `node study.js` to repeat the table.
+
+## The older Jakarta river model
+
+A logistic regression in `riverwatch.json` has a known fault: heavier rain today can lower its score, because its rain inputs overlap. On 2021 to 2024 data it warned about 48 of 75 high-flow days with 172 false alarms. Do not rely on it. `riverwatch_train.py` retrains it with separate rain periods and compares it with a simple "river is already high" rule.
 
 ## Limits
 
 - This is a prototype, not an official warning. Always check the street yourself.
-- There is no live flood data. The map only knows the water that users mark.
+- Live flood data is thin. The PetaBencana feed often fails to answer, and it has not been tested here against a real response. Otherwise the map only knows what users mark.
+- Kerbs, slopes and many surfaces are not checked. Steps are only avoided where OpenStreetMap records them.
+- The Indonesian wording has not been checked by a native speaker.
+- Photos of floods and reports shared between everyone would need a server, which this static site does not have.
 - The floods in the tests are invented, so the results show how routing behaves, not real-world safety.
 - The safe places in the demo are examples, not real shelters.
 - RiverWatch looks at river flow, not street flooding. It uses no tide or drainage data.

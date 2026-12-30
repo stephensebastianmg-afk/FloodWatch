@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <script src="site.js"></script>
+<script src="i18n.js"></script>
 <style>
 .wrap{max-width:1100px;margin:0 auto;padding:0 28px}
 h1,h2,.big{font-family:var(--display)}
@@ -63,32 +64,38 @@ footer{padding:44px 0 40px;font-size:.95rem;color:var(--muted)}
 <main class="wrap">
   <div class="intro">
     <h1>RiverWatch</h1>
-    <p>A prototype that looks at recent rain and river flow near North Jakarta and says whether high river flow is likely tomorrow.</p>
+    <p>Is the river near a city forecast to be unusually high this week? This is about rivers, not flooded streets, and it is not an official warning.</p>
   </div>
 
-  <div id="live" aria-live="polite"><div class="verdict"><div><div class="big">Loading today's reading…</div></div><div></div></div></div>
-
-  <section class="blk" id="inputsSec" hidden>
-    <h2>What it looked at</h2>
-    <div class="inputs" id="inputs"></div>
-  </section>
-
-  <section class="blk" id="testSec" hidden>
-    <h2>How it did in testing</h2>
-    <div class="score3" id="score3"></div>
-    <p class="muted" id="testNote" style="margin-top:18px;max-width:70ch"></p>
-  </section>
-
   <section class="blk" id="world">
-    <h2>River watch around the world</h2>
-    <p class="muted">Pick a flood-prone city or search any place. This checks whether the 7-day river forecast is unusual for that river. It is a different method from the Jakarta model above.</p>
+    <h2>Pick a city</h2>
     <div class="cities" id="cities" role="group" aria-label="Cities"></div>
     <form class="find" id="find"><input id="place" type="search" placeholder="Or search a city or town" aria-label="Search a city or town"><button class="btn main">Check river</button></form>
     <div id="wout" aria-live="polite"></div>
-    <p class="muted" style="margin-top:14px;max-width:75ch">"Unusually high" means above the level that only 5% of days in 1997 to 2020 passed, and "far above normal" means above the 1% level. It has not been tested against real flood records. It can miss flash floods from heavy local rain and flooding from the sea, and the model may not pick the river you have in mind. It is not an official warning.</p>
+    <details class="more" style="margin-top:14px"><summary>What "unusually high" means</summary><p class="muted" style="max-width:75ch">"Unusually high" means above the level that only 5% of days in 1997 to 2020 passed, and "far above normal" means above the 1% level. It has not been tested against real flood records. It can miss flash floods from heavy local rain and flooding from the sea, and the model may not pick the river you have in mind. It is not an official warning.</p></details>
   </section>
 
   <section class="blk">
+    <details class="more"><summary>Our older Jakarta model (has a known fault)</summary>
+    <p><b>Do not rely on this score.</b> Heavier rain today can lower it, which is wrong. It happens because the three rain inputs overlap. It needs retraining and a comparison with simply warning when the river is already high.</p>
+  <div id="live" aria-live="polite"><div class="verdict"><div><div class="big">Loading today's reading…</div></div><div></div></div></div>
+
+  <div class="blk" id="inputsSec" hidden>
+    <h2>What it looked at</h2>
+    <div class="inputs" id="inputs"></div>
+  </div>
+
+  <div class="blk" id="testSec" hidden>
+    <h2>How often is it right?</h2>
+    <div class="score3" id="score3"></div>
+    <details class="more" style="margin-top:14px"><summary>How this was tested</summary><p class="muted" id="testNote" style="max-width:70ch"></p></details>
+  </div>
+
+    </details>
+  </section>
+
+  <section class="blk">
+    <details class="more"><summary>What it can and cannot tell you</summary>
     <div class="two">
       <div>
         <h2>What it is</h2>
@@ -104,10 +111,11 @@ footer{padding:44px 0 40px;font-size:.95rem;color:var(--muted)}
           <li><b>Not a street flood warning.</b><span>It predicts high river flow. It does not know whether a particular street is under water, and it uses no tide or drainage data.</span></li>
           <li><b>Not an official warning.</b><span>For official alerts, follow the Jakarta disaster agency.</span></li>
           <li><b>One point, not your street.</b><span>It reads a single river point about 13 km east of Pluit. Open-Meteo warns that at its resolution of about 5 km, the nearest river may not be picked correctly.</span></li>
-          <li><b>Jakarta only.</b><span>The trained model is for this one place, so the map hides it everywhere else. The world river watch above is separate and simpler.</span></li>
+          <li><b>The older model is Jakarta only.</b><span>The city check works differently and has not been tested against real floods.</span></li>
         </ul>
       </div>
     </div>
+    </details>
   </section>
 </main>
 <footer><div class="wrap">Prototype by Northshore Mobility. Rain and river data: Open-Meteo.</div></footer>
@@ -120,20 +128,20 @@ const $ = id => document.getElementById(id);
   try {
     const r = await loadRiverwatch(), M = r.M;
     $("live").innerHTML = `<div class="verdict ${r.warn ? "warn" : "ok"}">
-      <div><div class="big">${r.warn ? "High river flow likely tomorrow" : "No high-flow warning for tomorrow"}</div>
-      <small>${r.warn ? "Check your route before you leave. " : ""}Based on rain and river data for ${r.day}. Not an official warning.</small></div>
-      <div><div class="big" style="font-size:3.4rem">Risk score ${r.score.toFixed(2)}</div>
+      <div><div class="big">${r.warn ? "Old model says: high flow tomorrow" : "Old model says: no high flow tomorrow"}</div>
+      <small>Based on rain and river data for ${r.day}. Not an official warning.</small></div>
+      <div><b>Risk score: ${r.score.toFixed(2)}</b>
         <div class="meter" role="img" aria-label="Risk score ${r.score.toFixed(2)} out of 1. Warning above ${M.cutoff}.">
           <div class="fill" style="width:${r.score * 100}%"></div><div class="cut" style="left:${M.cutoff * 100}%"><span>Warns above ${M.cutoff}</span></div><div class="now" style="left:calc(${r.score * 100}% - 3px)"></div></div>
         <div class="scale"><span>0 low</span><span>1 high</span></div></div></div>`;
-    const lab = ["Rain that day", "Rain, last 3 days", "Rain, last 7 days", "River flow"], unit = ["mm", "mm", "mm", "m³/s"];
-    $("inputs").innerHTML = r.x.map((v, k) => `<div><b>${v.toFixed(1)}</b><span>${lab[k]} (${unit[k]})</span></div>`).join("");
+    const NAMES = {rain: "Rain that day", rain_3d: "Rain, last 3 days", rain_7d: "Rain, last 7 days", rain_prev2: "Rain, 1 to 2 days before", rain_prev4: "Rain, 3 to 6 days before", flow: "River flow"};
+    $("inputs").innerHTML = r.x.map((v, k) => `<div><b>${v.toFixed(1)}</b><span>${NAMES[M.features[k]]} (${M.features[k] === "flow" ? "m³/s" : "mm"})</span></div>`).join("");
     $("inputsSec").hidden = false;
     const c = M.test_caught, h = M.test_high_flow_days, f = M.test_false_alarms, warns = c + f;
     $("score3").innerHTML =
-      `<div><b>${c} of ${h}</b><span>high-flow days it warned about (${Math.round(100 * c / h)}%)</span></div>` +
-      `<div><b>${f}</b><span>false alarms: warnings with no high flow after</span></div>` +
-      `<div><b>${Math.round(100 * c / warns)}%</b><span>of its ${warns} warnings were followed by high flow</span></div>`;
+      `<div><b>${c} of ${h}</b><span>high-river days it warned about</span></div>` +
+      `<div><b>${f}</b><span>false alarms</span></div>` +
+      `<div><b>${Math.round(100 * c / warns)}%</b><span>of its warnings turned out right</span></div>`;
     $("testNote").textContent = `Tested on the years 2021 to 2024, which the model never saw in training. High flow means river flow above ${M.threshold_m3s.toFixed(1)} m³/s, the level that only 5% of days in the training years went above. The model is tuned to catch most high-flow days, and the price is many false alarms.`;
     $("testSec").hidden = false;
   } catch (e) {
@@ -171,6 +179,7 @@ const $ = id => document.getElementById(id);
     }
   }
   const press = i => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === String(i)));
+  press(0); show(...CITIES[0]);
   box.onclick = e => { const b = e.target.closest("button"); if (!b) return; press(b.dataset.i); show(...CITIES[b.dataset.i]); };
   document.getElementById("find").onsubmit = async e => {
     e.preventDefault();

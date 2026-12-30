@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<title>Test lab | FloodWatch</title>
+<title>Tests | FloodWatch</title>
 <meta name="description" content="Stress-test FloodWatch routing with hundreds of made-up floods.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <script src="site.js"></script>
+<script src="i18n.js"></script>
 <style>
 .wrap{max-width:1100px;margin:0 auto;padding:0 28px 60px}
 h1,h2,th{font-family:var(--display)}
@@ -23,6 +24,9 @@ p{max-width:68ch}.muted{color:var(--muted)}
 .run{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
 progress{flex:1;min-width:180px;height:14px;accent-color:var(--water)}
 .scroll{overflow-x:auto}
+.sr{position:absolute;left:-9999px}
+.headline{font:800 2rem/1.2 var(--display);max-width:36ch;margin:24px 0}
+details.more>summary{font-size:1.1rem}
 table{width:100%;border-collapse:collapse;background:var(--panel);border:2px solid var(--ink)}
 th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
@@ -44,28 +48,32 @@ th{font-size:1.15rem;line-height:1.1;vertical-align:bottom}
 <body data-page="lab">
 <div id="site-header"></div>
 <main class="wrap">
-  <h1>Test lab</h1>
-  <p>Drop made-up floods on real roads, hundreds of times, and compare FloodWatch with the route you would normally take.</p>
-
-  <form class="form" id="form">
-    <div><label for="area">Roads</label><select id="area"></select></div>
-    <div><label for="n">Trips to test</label><input id="n" type="number" min="20" max="1000" step="10" value="200"></div>
-    <div><label for="fp">Floods per trip</label><input id="fp" type="number" min="1" max="40" value="8"></div>
-    <div><label for="seed">Random seed</label><input id="seed" type="number" min="1" max="999999" value="1"></div>
-  </form>
-  <div class="run"><button class="btn main" id="run" form="form">Run test</button><button class="btn" id="csv" type="button" disabled>Download every trip (CSV)</button><progress id="prog" value="0" max="1" hidden></progress><span id="msg" role="status"></span></div>
+  <h1>Does it work?</h1>
+  <p>We put made-up floods on real roads and checked many trips. Each time we compare the usual shortest way with the way FloodWatch picks.</p>
+  <div class="run"><progress id="prog" value="0" max="1" hidden></progress><span id="msg" role="status"></span></div>
 
   <div id="out" hidden>
-    <h2>Trips where the usual route was too deep</h2>
+    <p class="headline" id="headline"></p>
+    <h2>How often the usual way was too deep</h2>
     <div id="bars"></div>
-    <h2>Results by traveller</h2>
-    <div class="scroll"><table id="table"></table></div>
-    <p class="muted" id="setup"></p>
+    <details class="more"><summary>All the numbers</summary>
+      <div class="scroll"><table id="table"></table></div>
+      <p class="muted" id="setup"></p>
+    </details>
   </div>
 
-  <h2>How to read this</h2>
-  <p><b>Usual route too deep</b> is how often the shortest dry-day route would lead into water over that traveller's limit. <b>Rerouted</b> is how many of those trips still had a way through. <b>Extra distance</b> is what that way through costs.</p>
-  <p class="muted">These floods are invented: placed at random along roads, 20 to 60 m across and 1 to 60 cm deep. They test how the routing behaves, not how Jakarta actually floods. A rerouted trip avoids every marked flood because the program is built to, so that is not evidence it is safe on a real street.</p>
+  <details class="more"><summary>Run your own test</summary>
+    <form class="form" id="form">
+      <div><label for="area">Roads</label><select id="area"></select></div>
+      <div><label for="n">Trips to test</label><input id="n" type="number" min="20" max="1000" step="10" value="200"></div>
+      <div><label for="fp">Floods per trip</label><input id="fp" type="number" min="1" max="40" value="8"></div>
+      <div><label for="seed">Random seed (same number, same floods)</label><input id="seed" type="number" min="1" max="999999" value="1"></div>
+    </form>
+    <div class="run"><button class="btn main" id="run" form="form">Run test</button><button class="btn" id="csv" type="button" disabled>Download every trip (CSV)</button></div>
+  </details>
+  <details class="more"><summary>What this does not show</summary>
+    <p>The floods are invented: placed at random along roads, 20 to 60 m across and 1 to 60 cm deep. This tests how the route finder behaves, not how Jakarta really floods. FloodWatch avoids every marked flood because it is built to, so this is not proof that a real street is safe.</p>
+  </details>
 </main>
 
 <script src="core.js"></script>
@@ -83,7 +91,7 @@ const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
 $("form").onsubmit = async e => {
   e.preventDefault();
   if (running) return;
-  running = true; $("run").disabled = true; $("csv").disabled = true;
+  running = true; $("msg").className = ""; $("run").disabled = true; $("csv").disabled = true;
   const opts = {n: clamp("n", 20, 1000), floodsPer: clamp("fp", 1, 40), seed: clamp("seed", 1, 999999), trip: null};
   try {
     $("msg").textContent = "Loading roads…";
@@ -95,9 +103,9 @@ $("form").onsubmit = async e => {
       if (k % 5 === 4 || k === sc.length - 1) { $("prog").value = (k + 1) / sc.length; $("msg").textContent = `Trip ${k + 1} of ${sc.length}`; await new Promise(r => setTimeout(r)); }
     }
     rows = res;
-    info = {...opts, area: $("area").selectedOptions[0].textContent, limits: Object.values(L).map(l => `${l.name} ${l.cm} cm`).join(", ")};
+    info = {...opts, area: $("area").value === "demo" ? "Jakarta demo (Pluit)" : "Last area loaded on the map", limits: Object.values(L).map(l => `${l.name} ${l.cm} cm`).join(", ")};
     show(summarise(res, L), L);
-    $("msg").textContent = "Done."; $("csv").disabled = false;
+    $("msg").textContent = "Done."; $("msg").className = "sr"; $("csv").disabled = false;
   } catch (err) { $("msg").textContent = "Could not run the test: " + err.message; }
   $("prog").hidden = true; $("run").disabled = false; running = false;
 };
@@ -107,7 +115,9 @@ function show(sum, L) {
   const keys = Object.keys(L), worst = Math.max(1, ...keys.map(k => pct(sum[k].usualBlocked, sum[k].trips)));
   $("bars").innerHTML = keys.map(k => { const s = sum[k], all = pct(s.usualBlocked, s.trips), none = pct(s.noRoute, s.trips);
     return `<div class="bar"><span><b>${L[k].name}</b></span><span class="track"><i style="width:${all / worst * 100}%;background:var(--water)"></i><i style="width:${none / worst * 100}%;background:var(--bad)"></i></span><span>${all}%</span></div>`; }).join("") +
-    `<p class="muted">Blue: rerouted. Red: no way through.</p>`;
+    `<p class="muted">Blue: FloodWatch found another way. Red: there was no way at all.</p>`;
+  const w = sum[keys[0]];
+  $("headline").textContent = `Out of ${w.trips} trips, the usual way would have led a ${L[keys[0]].name.toLowerCase()} user into water that was too deep ${w.usualBlocked} times. FloodWatch found another way for ${w.rerouted} of them.`;
   const m = v => v === null ? "none" : Math.round(v) + " m";
   $("table").innerHTML = `<thead><tr>${HEADS.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
     keys.map(k => { const s = sum[k], cells = [L[k].name, `${L[k].cm} cm`, s.trips, `${s.usualBlocked} (${pct(s.usualBlocked, s.trips)}%)`, s.rerouted, s.noRoute, m(s.medianExtra), m(s.p90Extra)];
